@@ -68,12 +68,14 @@ Click the preview's red close button, or click the window and press <kbd>Q</kbd>
 - Face your palm to the camera, about an arm's length away, in decent light.
 - Keep your hand open between gestures, with the thumb away from the index finger.
 - Make pinches deliberate: fingertips touching, then clearly apart.
-- Keep your palm inside the corner marks. Their edges match the edges of your screen.
+- Move slowly to aim and quickly to cross the screen. Holding your palm at the corner marks' edge takes the
+  cursor to that edge of the screen.
 
 ## How it works
 
 - **Steady pointing.** The cursor follows the middle of your palm and holds still while you pinch, so clicks
   land where the pinch began.
+- **Two speeds in one.** A slow hand moves the cursor gently for aiming; a quick sweep crosses the screen.
 - **Noise filtering.** A new hand shape must hold for 80 ms before it counts, and each finger test has a margin
   to prevent flicker.
 - **Works at any distance.** Pinches are measured relative to the size of your palm.
@@ -92,9 +94,10 @@ Settings are in the `CONFIG` block at the top of [`hand_mouse.py`](hand_mouse.py
 | Setting | Default | Effect |
 |---|---|---|
 | `CAMERA_INDEX` | `0` | Which camera to use |
-| `SENSITIVITY` | `1.0` | Cursor speed. Below 1 is slower, but screen edges get harder to reach |
+| `CURSOR_SPEED` | `0.35` | Cursor speed while your hand moves slowly. Lower is slower and finer |
+| `FAST_HAND` | `1.4` | Hand speed, in screen widths per second, that gets full cursor speed. Higher is calmer |
 | `SMOOTHING` | `0.8` | Steadiness of small movements, from 0 (raw) to 0.95 (very steady) |
-| `ACTIVE_REGION` | `0.85` | Share of the camera's width that spans the screen. Bigger is slower |
+| `ACTIVE_REGION` | `0.85` | Share of the camera's width that spans the screen |
 | `GESTURE_DEBOUNCE` | `0.08` | Seconds a new hand shape must hold. Raise it if gestures flicker |
 | `PINCH_THRESHOLD` | `0.25` | Fingertip gap that starts a pinch, as a fraction of palm length |
 | `PINCH_RELEASE` | `0.35` | Fingertip gap that ends a pinch. Keep it about 0.1 above the threshold |

@@ -14,9 +14,10 @@ Close the preview window (or press Q or Esc in it) to quit.
 
 # =============================== CONFIG ===============================
 CAMERA_INDEX = 0          # which camera to open (0 = built-in webcam)
-SENSITIVITY = 1.0         # cursor speed multiplier; below 1 is slower but screen edges get hard to reach
+CURSOR_SPEED = 0.35       # cursor speed while your hand moves slowly, 0.05 to 1; lower = slower, finer aiming
+FAST_HAND = 1.4           # hand speed (screen widths per second) that gets full cursor speed; higher = calmer
 SMOOTHING = 0.8           # steadiness of small movements: 0 = raw and jittery, 0.95 = very steady (big moves stay quick)
-ACTIVE_REGION = 0.85      # share of the camera's width that spans the screen; bigger = slower cursor
+ACTIVE_REGION = 0.85      # share of the camera's width that spans the screen
 GESTURE_DEBOUNCE = 0.08   # seconds a new hand shape must hold before it counts (filters tracking noise)
 PINCH_THRESHOLD = 0.25    # a pinch starts when fingertip gap / palm length drops below this
 PINCH_RELEASE = 0.35      # a pinch ends when the gap rises above this (the gap stops flicker)
@@ -86,7 +87,8 @@ def ensure_model():
 def check_config():
     """Fail fast with a readable message instead of a frozen cursor or a crash later."""
     problems = [msg for ok, msg in (
-        (SENSITIVITY > 0, "SENSITIVITY must be above 0"),
+        (0 < CURSOR_SPEED <= 1, "CURSOR_SPEED must be above 0 and at most 1"),
+        (FAST_HAND > 0, "FAST_HAND must be above 0"),
         (0 <= SMOOTHING < 1, "SMOOTHING must be 0 or more and below 1"),
         (ACTIVE_REGION > 0, "ACTIVE_REGION must be above 0"),
         (0 < PINCH_THRESHOLD < PINCH_RELEASE, "PINCH_THRESHOLD must be above 0 and below PINCH_RELEASE"),
@@ -129,6 +131,7 @@ class GestureMouse:
         self.aspect = aspect                  # frame width / height, so distances aren't squashed
         self.sw, self.sh = pyautogui.size()
         self.cursor = tuple(pyautogui.position())  # smoothed cursor position (floats)
+        self.aim, self.aim_time = self.cursor, -1e9  # smoothed hand position on screen, and when it was updated
         self.last_xy = None                   # last position sent to macOS
         self.pose = self.candidate = "MOVE"  # committed hand shape, and the one trying to replace it
         self.candidate_since = 0.0
@@ -148,7 +151,7 @@ class GestureMouse:
 
     def region(self):
         """Frame area (normalized x0, y0, x1, y1) that maps onto the whole screen."""
-        rw = ACTIVE_REGION / SENSITIVITY
+        rw = ACTIVE_REGION
         rh = min(1.0, rw * self.aspect * self.sh / self.sw)  # screen-shaped, so x and y move at one speed
         cy = 0.55  # a little below center: the fingers above the palm need room in frame
         return 0.5 - rw / 2, cy - rh / 2, 0.5 + rw / 2, cy + rh / 2
@@ -166,15 +169,26 @@ class GestureMouse:
     def flash(self, text, now):
         self.flash_text, self.flash_until = text, now + 0.7
 
-    def move(self, target, drag):
-        tx = min(max(target[0], 0), self.sw - 1)
-        ty = min(max(target[1], 0), self.sh - 1)
+    def move(self, target, drag, now):
+        """Slow hand: the cursor moves a fraction as far, for aiming. Fast hand: full speed, and it catches up
+        with the hand's true position, so the whole screen stays in reach."""
+        size = (self.sw, self.sh)
+        target = [min(max(t, 0), n - 1) for t, n in zip(target, size)]
+        dt = now - self.aim_time
+        self.aim_time = now
+        if dt > 0.15:  # hand just arrived, or a click, scroll or pause ended: carry on from the pointer, no jump
+            self.aim, self.cursor = tuple(target), tuple(pyautogui.position())
         # Adaptive smoothing: jitter and fine aiming get the full SMOOTHING, big moves catch up fast.
         slow = 1 - SMOOTHING
-        gap = math.hypot(tx - self.cursor[0], ty - self.cursor[1])
-        a = slow + (max(slow, 0.5) - slow) * min(1.0, gap / (0.08 * self.sw))
-        self.cursor = (self.cursor[0] + a * (tx - self.cursor[0]),
-                       self.cursor[1] + a * (ty - self.cursor[1]))
+        a = slow + (max(slow, 0.5) - slow) * min(1.0, math.dist(target, self.aim) / (0.08 * self.sw))
+        step = [a * (t - p) for t, p in zip(target, self.aim)]
+        self.aim = tuple(p + d for p, d in zip(self.aim, step))
+        fast = min(1.0, math.hypot(*step) / max(dt, 1e-3) / self.sw / FAST_HAND) ** 2
+        gain = CURSOR_SPEED + (1 - CURSOR_SPEED) * fast
+        # A hand held at the region's edge pulls the cursor to that screen edge, however slowly it got there.
+        self.cursor = tuple(
+            min(max(c + gain * d + (0.08 if t in (0, n - 1) else 0.2 * fast ** 2) * (p - c), 0), n - 1)
+            for c, d, p, t, n in zip(self.cursor, step, self.aim, target, size))
         x, y = round(self.cursor[0]), round(self.cursor[1])
         if x in (0, self.sw - 1) and y in (0, self.sh - 1):
             x += 1 if x == 0 else -1  # exact corners trip pyautogui's fail-safe; stay 1 px off
@@ -280,7 +294,7 @@ class GestureMouse:
                     self.right_clicked, self.last_click = True, now
                     self.flash("Right-clicked", now)
             if self.dragging:
-                self.move(target, drag=True)
+                self.move(target, True, now)
                 return "DRAG"
             return "PINCH"  # the cursor holds still, so the click lands where the pinch began
 
@@ -296,7 +310,7 @@ class GestureMouse:
                 self.scroll_acc -= steps
             return "SCROLL"
 
-        self.move(target, drag=False)
+        self.move(target, False, now)
         return "MOVE"
 
 

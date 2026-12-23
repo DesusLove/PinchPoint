@@ -128,4 +128,19 @@ assert "mouseDown" in mouse.names() and mouse.names()[-1] == "mouseUp" and not c
 ctl.release()
 assert count("mouseUp") == 1
 
+# Speed: a slow hand moves the cursor a fraction as far; a fast one goes further.
+def travel(seconds, x_from=0.4, x_to=0.6, hold=0.0):
+    c, n = hm.GestureMouse(aspect=1.0), round(seconds * 30)
+    path = [x_from + (x_to - x_from) * i / n for i in range(n + 1)] + [x_to] * round(hold * 30)
+    for i, x in enumerate(path):
+        c.move(c.to_screen((x, 0.55)), False, i / 30)
+    return c.cursor[0] - 500  # the fake pointer starts at x = 500
+
+full = 0.2 / hm.ACTIVE_REGION * 1000
+assert 0 < travel(2.0) < 0.5 * full, travel(2.0)
+assert travel(0.2, hold=0.3) > 1.5 * travel(2.0, hold=0.3)  # same distance, quicker hand
+assert travel(3.0, 0.5, 0.95, hold=2.0) > 490  # slow, then held at the right edge
+still = travel(0.1, 0.8, 0.8)
+assert still == 0, still  # a hand appearing off to one side doesn't make the cursor jump
+
 print("all gesture checks passed")
