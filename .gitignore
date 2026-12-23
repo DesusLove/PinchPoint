@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.DS_Store
+# downloaded on first run
+hand_landmarker.task
+hand_landmarker.part
