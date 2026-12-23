@@ -388,6 +388,7 @@ class Preview:
             self.nswin.setReleasedWhenClosed_(False)  # OpenCV still holds it after a close
             self.nswin.setStyleMask_(self.nswin.styleMask() | 2)  # closable: the red button quits
             self.nswin.setLevel_(3)  # floating: stays above the apps you are controlling
+            self.nswin.setContentAspectRatio_((aspect, 1))  # resizing can't stretch the video
 
     def closed(self):
         """True once the red close button was clicked (minimizing doesn't count)."""
