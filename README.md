@@ -1,105 +1,127 @@
-# Hand Mouse
+<div align="center">
 
-Control your Mac's mouse with hand gestures from the built-in webcam.
-OpenCV (camera and preview) + MediaPipe Hand Landmarker (tracking) + pyautogui (mouse).
+# PinchPoint
 
-## Setup
+**Control your Mac's mouse with one hand and the built-in webcam.**
 
-```bash
-cd PinchPoint
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
+![macOS](https://img.shields.io/badge/platform-macOS-1C1C1E?logo=apple&logoColor=white)
+![Python](https://img.shields.io/badge/tested%20on-Python%203.15-3776AB?logo=python&logoColor=white)
+![MediaPipe](https://img.shields.io/badge/tracking-MediaPipe-FF375F)
 
-Tested on macOS with Python 3.15, mediapipe 1.3.0, opencv-contrib-python 5.1 and pyautogui 0.9.54.
-MediaPipe 1.x no longer has the old `mp.solutions.hands` API, so this uses the Tasks `HandLandmarker`.
-On first run it downloads the hand model (`hand_landmarker.task`, about 8 MB) next to the script.
+<img src="docs/preview.png" width="720" alt="Four PinchPoint preview states with a traced hand: tracking, pinching, dragging and scrolling">
 
-## macOS permissions
+<sub>The preview window, rendered with a synthetic hand. In use, it shows your camera feed.</sub>
 
-Grant both to the app you run the script from (Terminal, iTerm, VS Code, PyCharm...), not to Python itself:
+</div>
 
-1. **Camera**: System Settings > Privacy & Security > Camera. macOS asks on first run. If you click
-   Allow, run the script again.
-2. **Accessibility**: System Settings > Privacy & Security > Accessibility. Click **+**, add your
-   terminal app, and switch it on. Without it the preview works but the cursor won't move or click.
-   The script prints a warning at startup if this is missing.
+Point with your palm and pinch to click. PinchPoint tracks your hand with MediaPipe, moves the real macOS
+cursor, and shows what it sees in a small floating window. Video is processed on your Mac; the app doesn't
+save or send it.
 
-Quit and reopen the terminal app after changing either permission.
-
-## Run
-
-```bash
-source .venv/bin/activate
-python hand_mouse.py
-```
-
-A small PinchPoint window opens at the top right of the screen and stays above other windows. It shows the camera with your hand
-traced on it and a pill at the bottom saying what the hand is doing (green dot: tracking, orange: paused).
-The cursor follows the middle of your palm (the small circle), so moving your fingers never nudges it.
-The bright area inside the corner marks is the active region: your palm at its edges puts the cursor at
-the screen edges. With no hand in view, the window shows a guide to the gestures.
-
-While you pinch, a line between thumb and index turns pink as they close. A ring fills while you hold a
-still pinch (full ring: right click) or a fist (full ring: pause toggles). Clicks, drops, and pause
-changes flash briefly in pink.
-
-One pinch (thumb and index fingertips together) does all the clicking:
+## Gestures
 
 | Gesture | Action |
 |---|---|
 | Move your hand | Move the cursor |
 | Pinch, then open | Click |
-| Pinch twice | Double-click, for example to open a file in Finder |
-| Pinch and move your hand | Drag; open the pinch to drop |
-| Pinch and hold still ~0.7 s | Right click |
-| Index + middle up (ring and little finger down), move hand up/down | Scroll |
-| Fist, hold ~0.6 s | Pause / resume |
+| Pinch twice | Double-click |
+| Pinch and move | Drag; open the pinch to drop |
+| Pinch and hold still (0.7 s) | Right click |
+| Index and middle fingers up, move up or down | Scroll |
+| Hold a fist (0.6 s) | Pause or resume |
 
-A new hand shape has to hold for a moment (80 ms) before it counts, and every finger test has a margin,
-so tracking noise doesn't flicker between gestures or fire stray clicks.
+A pinch is the tips of your thumb and index finger touching.
 
-**Quit:** click the window's red close button, or click the window and press **Q** or **Esc**. Ctrl+C in the
-terminal works too. However the app ends, even if it's killed, any held mouse button is released and the
-camera is freed.
+## Quick start
 
-**Emergency stop:** push the real trackpad pointer into any screen corner (pyautogui's fail-safe).
+```bash
+git clone https://github.com/DesusLove/PinchPoint.git
+cd PinchPoint
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python hand_mouse.py
+```
 
-### Tips
+The first run downloads the hand-tracking model (about 8 MB).
 
-- Palm facing the camera, about an arm's length away, in decent light.
-- Keep your hand open between gestures and let the thumb rest away from the index finger.
-- Make pinches deliberate: fingertips touching, then clearly apart.
-- The cursor holds still during a pinch, so the click lands where the pinch started.
+### macOS permissions
 
-## Tuning
+In **System Settings > Privacy & Security**, turn on both of these for the app you run the script from
+(Terminal, iTerm, VS Code), then quit and reopen that app:
 
-All settings are in the `CONFIG` block at the top of `hand_mouse.py`:
-
-| Setting | Effect |
+| Permission | Why |
 |---|---|
-| `ACTIVE_REGION` | Share of the camera's width that spans the screen. Bigger = slower cursor (default 0.85) |
-| `SENSITIVITY` | Speed multiplier. Below 1 is slower, but the screen edges become hard to reach |
-| `SMOOTHING` | Steadiness of small movements: 0 = raw, 0.95 = very steady. Big moves stay quick either way |
-| `PINCH_THRESHOLD` / `PINCH_RELEASE` | Pinch start/end gap, as a fraction of palm length (so it works at any distance) |
-| `GESTURE_DEBOUNCE` | How long a new hand shape must hold before it counts. Raise it if gestures still flicker |
-| `DRAG_DISTANCE` | How far (in points) the hand must move while pinched to start a drag |
-| `RIGHT_CLICK_HOLD` | How long to hold a still pinch for a right click |
-| `CLICK_COOLDOWN` | Minimum time between clicks |
-| `DOUBLE_CLICK_TIME` | Two pinches within this many seconds, on the same spot, make a double-click |
-| `SCROLL_SPEED` | Scroll steps per frame height of hand travel; make it negative to invert |
-| `FIST_DEBOUNCE` | How long a fist must be held to toggle pause |
-| `CAMERA_INDEX` | Use another camera (for example, an iPhone Continuity Camera) |
+| **Camera** | To see your hand. macOS asks on the first run. |
+| **Accessibility** | To move and click the cursor. Without it, only the preview works. |
+
+### Quitting
+
+Click the preview's red close button, or click the window and press <kbd>Q</kbd> or <kbd>Esc</kbd>.
+<kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal also works.
+
+> [!TIP]
+> **Emergency stop:** push the pointer into any screen corner with your trackpad.
+
+## Getting good results
+
+- Face your palm to the camera, about an arm's length away, in decent light.
+- Keep your hand open between gestures, with the thumb away from the index finger.
+- Make pinches deliberate: fingertips touching, then clearly apart.
+- Keep your palm inside the corner marks. Their edges match the edges of your screen.
+
+## How it works
+
+- **Steady pointing.** The cursor follows the middle of your palm and holds still while you pinch, so clicks
+  land where the pinch began.
+- **Noise filtering.** A new hand shape must hold for 80 ms before it counts, and each finger test has a margin
+  to prevent flicker.
+- **Works at any distance.** Pinches are measured relative to the size of your palm.
+- **Safe exit.** If your hand leaves the frame or the app quits, any held mouse button is released.
+
+Built with [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker),
+[OpenCV](https://opencv.org) and [PyAutoGUI](https://pyautogui.readthedocs.io).
+
+## Configuration
+
+Settings are in the `CONFIG` block at the top of [`hand_mouse.py`](hand_mouse.py).
+
+<details>
+<summary><b>All settings</b></summary>
+
+| Setting | Default | Effect |
+|---|---|---|
+| `CAMERA_INDEX` | `0` | Which camera to use |
+| `SENSITIVITY` | `1.0` | Cursor speed. Below 1 is slower, but screen edges get harder to reach |
+| `SMOOTHING` | `0.8` | Steadiness of small movements, from 0 (raw) to 0.95 (very steady) |
+| `ACTIVE_REGION` | `0.85` | Share of the camera's width that spans the screen. Bigger is slower |
+| `GESTURE_DEBOUNCE` | `0.08` | Seconds a new hand shape must hold. Raise it if gestures flicker |
+| `PINCH_THRESHOLD` | `0.25` | Fingertip gap that starts a pinch, as a fraction of palm length |
+| `PINCH_RELEASE` | `0.35` | Fingertip gap that ends a pinch. Keep it about 0.1 above the threshold |
+| `DRAG_DISTANCE` | `30` | Points the hand must move while pinched to start a drag |
+| `RIGHT_CLICK_HOLD` | `0.7` | Seconds to hold a still pinch for a right click |
+| `CLICK_COOLDOWN` | `0.3` | Minimum seconds between a click or drop and the next click |
+| `DOUBLE_CLICK_TIME` | `0.6` | Longest gap in seconds between the clicks of a double-click |
+| `SCROLL_SPEED` | `60` | Scroll speed. Make it negative to reverse direction |
+| `FIST_DEBOUNCE` | `0.6` | Seconds to hold a fist to pause or resume |
+| `PREVIEW_WIDTH` | `360` | Preview window width in points |
+
+</details>
 
 ## Troubleshooting
 
-- **"could not read from camera"**: another app holds the camera, or the Camera permission is off.
-- **Cursor doesn't move**: Accessibility permission (see above), then restart the terminal app.
-- **Clicks miss or fire too easily**: lower or raise `PINCH_THRESHOLD`. Keep `PINCH_RELEASE` about 0.1 above it.
-- MediaPipe prints INFO and warning lines at startup. They're harmless.
+| Problem | Fix |
+|---|---|
+| "could not read from camera" | Close other apps using the camera, and check the Camera permission |
+| The cursor doesn't move | Turn on Accessibility, then restart the app you run the script from |
+| Clicks fire too easily | Lower `PINCH_THRESHOLD` |
+| Clicks get missed | Raise `PINCH_THRESHOLD`, keeping `PINCH_RELEASE` about 0.1 above it |
+| INFO and warning lines at startup | Harmless messages from MediaPipe |
 
-## Self-check
+## Tests
 
-`python test_hand_mouse.py` runs the gesture logic against synthetic hands with a fake mouse. It needs no camera
-and doesn't move your cursor.
+```bash
+python test_hand_mouse.py
+```
+
+This checks the gesture logic with synthetic hands and a fake mouse. It needs no camera and won't move your cursor.
