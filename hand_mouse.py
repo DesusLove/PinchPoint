@@ -21,7 +21,7 @@ ACTIVE_REGION = 0.85      # share of the camera's width that spans the screen
 GESTURE_DEBOUNCE = 0.08   # seconds a new hand shape must hold before it counts (filters tracking noise)
 PINCH_THRESHOLD = 0.25    # a pinch starts when fingertip gap / palm length drops below this
 PINCH_RELEASE = 0.35      # a pinch ends when the gap rises above this (the gap stops flicker)
-DRAG_DISTANCE = 30        # points the hand must move while pinched to start a drag
+DRAG_DISTANCE = 60        # hand travel (in screen points) while pinched that starts a drag; higher = fewer accidental drags
 RIGHT_CLICK_HOLD = 0.7    # seconds to hold a pinch still for a right click
 CLICK_COOLDOWN = 0.3      # seconds after a click (or drop) during which no new click can fire
 DOUBLE_CLICK_TIME = 0.6   # two pinches this close together count as a double-click (opens files)
@@ -202,7 +202,7 @@ class GestureMouse:
 
     def left_click(self, now):
         x, y = pyautogui.position()
-        if now - self.click_time <= DOUBLE_CLICK_TIME and math.dist((x, y), self.click_pos) <= 8:
+        if now - self.click_time <= DOUBLE_CLICK_TIME and math.dist((x, y), self.click_pos) <= 20:
             self.click_count = min(self.click_count + 1, 3)
             x, y = self.click_pos  # same spot as the first click, or macOS won't pair them
         else:

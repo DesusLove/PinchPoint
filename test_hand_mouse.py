@@ -93,6 +93,12 @@ g = run(ctl, frames(10.0, 3, hand(pinch=True)) +
 assert "DRAG" in g and mouse.names()[0] == "mouseDown" and "dragTo" in mouse.names(), mouse.names()
 assert count("mouseUp") == 1 and count("click") == 0 and count("rightClick") == 0, mouse.names()
 
+# A hand that drifts a little during a quick pinch still clicks instead of dragging.
+mouse.calls.clear()
+run(ctl, frames(11.0, 4, hand()) + [(11.2 + i * 0.05, hand(pinch=True, dy=0.014 * i)) for i in range(5)] +
+    frames(11.45, 4, hand(dy=0.056)))
+assert count("click") == 1 and count("mouseDown") == 0, mouse.names()
+
 # Pinch and hold still: one right click, and opening the pinch afterwards doesn't left-click.
 mouse.calls.clear()
 run(ctl, frames(12.0, 4, hand()) + frames(12.2, 20, hand(pinch=True)) + frames(13.2, 4, hand()))

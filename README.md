@@ -101,7 +101,7 @@ Settings are in the `CONFIG` block at the top of [`hand_mouse.py`](hand_mouse.py
 | `GESTURE_DEBOUNCE` | `0.08` | Seconds a new hand shape must hold. Raise it if gestures flicker |
 | `PINCH_THRESHOLD` | `0.25` | Fingertip gap that starts a pinch, as a fraction of palm length |
 | `PINCH_RELEASE` | `0.35` | Fingertip gap that ends a pinch. Keep it about 0.1 above the threshold |
-| `DRAG_DISTANCE` | `30` | Points the hand must move while pinched to start a drag |
+| `DRAG_DISTANCE` | `60` | How far the hand must move while pinched to start a drag, in screen points. Raise it if clicks turn into drags |
 | `RIGHT_CLICK_HOLD` | `0.7` | Seconds to hold a still pinch for a right click |
 | `CLICK_COOLDOWN` | `0.3` | Minimum seconds between a click or drop and the next click |
 | `DOUBLE_CLICK_TIME` | `0.6` | Longest gap in seconds between the clicks of a double-click |
